@@ -1,0 +1,449 @@
+#include <iostream>
+#include <string>
+#include <ctime>
+using namespace std;
+
+const string STUDENT_NAME = "Hadiqa Habib";      // write your FULL name here
+const string ROLL_NO      = "F24-0657";
+
+const int RR = 57;
+const int T  = RR / 10;
+const int U  = RR % 10;
+const int N  = 8 + (RR % 5);               // 10 records
+
+struct Record {
+    string id;
+    string name;
+    string medicine;
+    int quantity;
+    int priority;
+};
+
+Record original[N];
+Record vip;
+
+// ---------------- Helper functions ----------------
+string makeId(int k) {                     // RR joined with 2-digit sequence
+    string s = "";
+    s += char('0' + RR / 10);
+    s += char('0' + RR % 10);
+    s += char('0' + k / 10);
+    s += char('0' + k % 10);
+    return s;
+}
+
+void generateData() {
+    string names[10] = { STUDENT_NAME, "Ayesha Khan", "Bilal Ahmed", "Sana Tariq",
+        "Usman Ali", "Hira Noor", "Hamza Raza", "Maryam Iqbal", "Zain Abbas",
+        "Fatima Saeed" };
+    string meds[10] = { "Paracetamol 500mg", "Amoxicillin 250mg", "Insulin Pen",
+        "Cetirizine 10mg", "Omeprazole 20mg", "ORS Sachets", "Metformin 500mg",
+        "Salbutamol Inhaler", "Ibuprofen 400mg", "Vitamin D3" };
+    int qty[10] = { 2, 1, 1, 2, 1, 5, 3, 1, 2, 1 };
+
+    for (int k = 1; k <= N; k++) {
+        original[k - 1].id = makeId(k);
+        original[k - 1].name = names[k - 1];
+        original[k - 1].medicine = meds[k - 1];
+        original[k - 1].quantity = qty[k - 1];
+        original[k - 1].priority = ((k * (U + 2) + T) % 3) + 1;
+    }
+    vip.id = makeId(99);
+    vip.name = "Dr. Imran Shah (VIP)";
+    vip.medicine = "Emergency Adrenaline Injection";
+    vip.quantity = 1;
+    vip.priority = 1;
+}
+
+void printRecord(const Record& r) {
+    cout << "[ID: " << r.id << " | " << r.name << " | " << r.medicine
+         << " | Qty: " << r.quantity << " | Priority: " << r.priority << "]\n";
+}
+
+void showBanner() {
+    time_t now = time(0);
+    tm* t = localtime(&now);
+    char date[20], clk[20];
+    strftime(date, sizeof(date), "%d-%m-%Y", t);
+    strftime(clk, sizeof(clk), "%H:%M:%S", t);
+    cout << "\n========================================================\n";
+    cout << "DATA STRUCTURES AND ALGORITHMS\n";
+    cout << "ASSIGNMENT 3\n";
+    cout << "Student Name : " << STUDENT_NAME << "\n";
+    cout << "Roll Number  : " << ROLL_NO << "\n";
+    cout << "Date         : " << date << "\n";
+    cout << "Time         : " << clk << "\n";
+    cout << "========================================================\n";
+}
+
+string readLine(const string& prompt) {
+    cout << prompt;
+    string s;
+    if (!getline(cin, s)) return "0";
+    return s;
+}
+
+int readChoice() {
+    string s = readLine("Enter choice: ");
+    if (s.length() != 1 || s[0] < '0' || s[0] > '9') return -1;
+    return s[0] - '0';
+}
+
+Record inputRecord() {
+    Record r;
+    r.id = readLine("Record ID: ");
+    r.name = readLine("Customer name: ");
+    r.medicine = readLine("Medicine: ");
+    string q = readLine("Quantity (1-9): ");
+    r.quantity = (q.length() == 1 && q[0] >= '1' && q[0] <= '9') ? q[0] - '0' : 1;
+    string p = readLine("Priority (1-3): ");
+    r.priority = (p.length() == 1 && p[0] >= '1' && p[0] <= '3') ? p[0] - '0' : 3;
+    return r;
+}
+
+// ---------------- Part 1: Queue (singly linked list) ----------------
+struct Node {
+    Record data;
+    Node* next;
+};
+
+class Queue {
+    Node* head;
+    Node* tail;
+    int count;
+public:
+    Queue() : head(NULL), tail(NULL), count(0) {}
+    ~Queue() { Record r; while (dequeue(r)) {} }
+
+    bool isEmpty() const { return head == NULL; }
+
+    void enqueue(const Record& r) {
+        Node* n = new Node;
+        n->data = r;
+        n->next = NULL;
+        if (isEmpty()) head = tail = n;
+        else { tail->next = n; tail = n; }
+        count++;
+    }
+
+    bool dequeue(Record& out) {
+        if (isEmpty()) return false;
+        Node* temp = head;
+        out = temp->data;
+        head = head->next;
+        if (head == NULL) tail = NULL;
+        delete temp;
+        count--;
+        return true;
+    }
+
+    void front() const {
+        if (isEmpty()) { cout << "Queue is empty. No front record.\n"; return; }
+        cout << "Front: "; printRecord(head->data);
+    }
+
+    void showStatus() const {
+        front();
+        if (!isEmpty()) { cout << "Rear : "; printRecord(tail->data); }
+        cout << "Current queue size: " << count << "\n";
+    }
+
+    void display() const {
+        if (isEmpty()) { cout << "Queue is empty.\n"; return; }
+        cout << "--- Queue (front to rear), size " << count << " ---\n";
+        for (Node* p = head; p != NULL; p = p->next) printRecord(p->data);
+    }
+};
+
+void serveOne(Queue& q) {
+    Record r;
+    if (q.dequeue(r)) {
+        cout << "\nDequeued: "; printRecord(r);
+        q.showStatus();
+    } else {
+        cout << "\nQueue underflow: cannot dequeue, the queue is empty.\n";
+    }
+}
+
+void queueMenu() {
+    Queue q;
+    int c;
+    do {
+        cout << "\n--- PART 1: QUEUE ---\n"
+             << "1. Insert all " << N << " records\n2. Display queue\n3. Dequeue one\n"
+             << "4. Dequeue first three\n5. Show front\n6. Check isEmpty\n"
+             << "7. Empty the whole queue\n8. Enqueue a new record\n0. Back\n";
+        c = readChoice();
+        if (c == 1) {
+            for (int i = 0; i < N; i++) q.enqueue(original[i]);
+            cout << N << " records enqueued.\n";
+        } else if (c == 2) q.display();
+        else if (c == 3) serveOne(q);
+        else if (c == 4) { for (int i = 0; i < 3; i++) serveOne(q); }
+        else if (c == 5) q.front();
+        else if (c == 6) cout << (q.isEmpty() ? "Queue is EMPTY.\n" : "Queue is NOT empty.\n");
+        else if (c == 7) { while (!q.isEmpty()) serveOne(q); }
+        else if (c == 8) { q.enqueue(inputRecord()); cout << "Record enqueued.\n"; }
+        else if (c != 0) cout << "Invalid choice.\n";
+    } while (c != 0);
+}
+
+// ---------------- Part 2: Priority queue (sorted linked list) ----------------
+class PriorityQueue {
+    Node* head;
+public:
+    PriorityQueue() : head(NULL) {}
+    ~PriorityQueue() { Record r; while (serve(r)) {} }
+
+    bool isEmpty() const { return head == NULL; }
+
+    void insert(const Record& r) {
+        Node* n = new Node;
+        n->data = r;
+        if (head == NULL || r.priority < head->data.priority) {
+            n->next = head;
+            head = n;
+            return;
+        }
+        Node* cur = head;
+        // "<=" moves past equal priorities, so earlier arrivals stay ahead
+        while (cur->next != NULL && cur->next->data.priority <= r.priority)
+            cur = cur->next;
+        n->next = cur->next;
+        cur->next = n;
+    }
+
+    bool serve(Record& out) {
+        if (head == NULL) return false;
+        Node* temp = head;
+        out = temp->data;
+        head = head->next;
+        delete temp;
+        return true;
+    }
+
+    void display() const {
+        if (isEmpty()) { cout << "Priority queue is empty.\n"; return; }
+        for (Node* p = head; p != NULL; p = p->next) printRecord(p->data);
+    }
+};
+
+void priorityMenu() {
+    PriorityQueue pq;
+    int c;
+    do {
+        cout << "\n--- PART 2: PRIORITY QUEUE ---\n"
+             << "1. Insert all records (display after each)\n2. Display\n"
+             << "3. Serve one\n4. Serve all and show serving order\n"
+             << "5. Insert VIP record\n6. Insert a new record\n0. Back\n";
+        c = readChoice();
+        if (c == 1) {
+            for (int i = 0; i < N; i++) {
+                pq.insert(original[i]);
+                cout << "\nAfter inserting " << original[i].id << ":\n";
+                pq.display();
+            }
+        } else if (c == 2) pq.display();
+        else if (c == 3) {
+            Record r;
+            if (pq.serve(r)) { cout << "Served: "; printRecord(r); }
+            else cout << "Priority queue is empty.\n";
+        } else if (c == 4) {
+            Record r;
+            int order = 1;
+            cout << "\n--- Serving order ---\n";
+            while (pq.serve(r)) { cout << order++ << ". "; printRecord(r); }
+            if (order == 1) cout << "Nothing to serve.\n";
+        } else if (c == 5) { pq.insert(vip); cout << "VIP inserted.\n"; pq.display(); }
+        else if (c == 6) { pq.insert(inputRecord()); pq.display(); }
+        else if (c != 0) cout << "Invalid choice.\n";
+    } while (c != 0);
+}
+
+// ---------------- Part 3: Deque (doubly linked list) ----------------
+struct DNode {
+    Record data;
+    DNode* prev;
+    DNode* next;
+};
+
+class Deque {
+    DNode* head;
+    DNode* tail;
+
+    DNode* create(const Record& r) {
+        DNode* n = new DNode;
+        n->data = r;
+        n->prev = n->next = NULL;
+        return n;
+    }
+public:
+    Deque() : head(NULL), tail(NULL) {}
+    ~Deque() { Record r; while (deleteFront(r)) {} }
+
+    void insertFront(const Record& r) {
+        DNode* n = create(r);
+        if (head == NULL) head = tail = n;
+        else { n->next = head; head->prev = n; head = n; }
+    }
+
+    void insertRear(const Record& r) {
+        DNode* n = create(r);
+        if (tail == NULL) head = tail = n;
+        else { n->prev = tail; tail->next = n; tail = n; }
+    }
+
+    bool deleteFront(Record& out) {
+        if (head == NULL) return false;
+        DNode* temp = head;
+        out = temp->data;
+        head = head->next;
+        if (head != NULL) head->prev = NULL;
+        else tail = NULL;
+        delete temp;
+        return true;
+    }
+
+    bool deleteRear(Record& out) {
+        if (tail == NULL) return false;
+        DNode* temp = tail;
+        out = temp->data;
+        tail = tail->prev;
+        if (tail != NULL) tail->next = NULL;
+        else head = NULL;
+        delete temp;
+        return true;
+    }
+
+    void display() const {
+        if (head == NULL) { cout << "Deque is empty.\n"; return; }
+        cout << "--- Deque (front to rear) ---\n";
+        for (DNode* p = head; p != NULL; p = p->next) printRecord(p->data);
+    }
+};
+
+void dequeMenu() {
+    Deque d;
+    int c;
+    do {
+        cout << "\n--- PART 3: DEQUE ---\n"
+             << "1. Insert all records at rear\n2. Insert VIP at front\n"
+             << "3. Delete from rear\n4. Delete from front\n5. Display\n"
+             << "6. Insert new record at front\n7. Insert new record at rear\n0. Back\n";
+        c = readChoice();
+        Record r;
+        if (c == 1) {
+            for (int i = 0; i < N; i++) {
+                d.insertRear(original[i]);
+                cout << "\nAfter insertRear(" << original[i].id << "):\n";
+                d.display();
+            }
+        } else if (c == 2) { d.insertFront(vip); cout << "VIP inserted at front.\n"; d.display(); }
+        else if (c == 3) {
+            if (d.deleteRear(r)) { cout << "Removed from rear: "; printRecord(r); }
+            else cout << "Deque underflow.\n";
+            d.display();
+        } else if (c == 4) {
+            if (d.deleteFront(r)) { cout << "Removed from front: "; printRecord(r); }
+            else cout << "Deque underflow.\n";
+            d.display();
+        } else if (c == 5) d.display();
+        else if (c == 6) { d.insertFront(inputRecord()); d.display(); }
+        else if (c == 7) { d.insertRear(inputRecord()); d.display(); }
+        else if (c != 0) cout << "Invalid choice.\n";
+    } while (c != 0);
+}
+
+// ---------------- Part 4: Searching ----------------
+void linearSearch(const Record a[], const string& key) {
+    int comparisons = 0;
+    cout << "\nLinear search for " << key << "\n";
+    for (int i = 0; i < N; i++) {
+        comparisons++;
+        if (a[i].id == key) {
+            cout << "FOUND at index " << i << ": "; printRecord(a[i]);
+            cout << "Comparisons: " << comparisons << "\n";
+            return;
+        }
+    }
+    cout << "NOT FOUND\nComparisons: " << comparisons << "\n";
+}
+
+void sortById(Record a[]) {                // own insertion sort
+    for (int i = 1; i < N; i++) {
+        Record key = a[i];
+        int j = i - 1;
+        while (j >= 0 && a[j].id > key.id) {
+            a[j + 1] = a[j];
+            j--;
+        }
+        a[j + 1] = key;
+    }
+}
+
+// Each probe of a[mid] is counted as one comparison
+void binarySearch(const Record a[], const string& key) {
+    int low = 0, high = N - 1, comparisons = 0;
+    cout << "\nBinary search for " << key << "\n";
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        comparisons++;
+        cout << "Iteration " << comparisons << ": low=" << low << " mid=" << mid
+             << " high=" << high << " (ID at mid = " << a[mid].id << ")\n";
+        if (a[mid].id == key) {
+            cout << "FOUND: "; printRecord(a[mid]);
+            cout << "Comparisons: " << comparisons << "\n";
+            return;
+        }
+        if (a[mid].id < key) low = mid + 1;
+        else high = mid - 1;
+    }
+    cout << "NOT FOUND\nComparisons: " << comparisons << "\n";
+}
+
+void searchMenu() {
+    Record arr[N];
+    for (int i = 0; i < N; i++) arr[i] = original[i];
+    bool sorted = false;
+
+    string existingId = makeId((RR % N) + 1);   // 5708
+    string missingId = makeId(0);               // 5700
+    int c;
+    do {
+        cout << "\n--- PART 4: SEARCHING ---\n"
+             << "1. Display array\n2. Linear search (existing and missing ID)\n"
+             << "3. Sort array by ID\n4. Binary search (existing and missing ID)\n"
+             << "5. Linear search (enter ID)\n6. Binary search (enter ID)\n0. Back\n";
+        c = readChoice();
+        if (c == 1) { for (int i = 0; i < N; i++) printRecord(arr[i]); }
+        else if (c == 2) { linearSearch(arr, existingId); linearSearch(arr, missingId); }
+        else if (c == 3) { sortById(arr); sorted = true; cout << "Array sorted by record ID.\n"; }
+        else if (c == 4 || c == 6) {
+            if (!sorted) cout << "Please sort the array first (option 3).\n";
+            else if (c == 4) { binarySearch(arr, existingId); binarySearch(arr, missingId); }
+            else binarySearch(arr, readLine("Enter ID: "));
+        }
+        else if (c == 5) linearSearch(arr, readLine("Enter ID: "));
+        else if (c != 0) cout << "Invalid choice.\n";
+    } while (c != 0);
+}
+
+int main() {
+    generateData();
+    showBanner();
+    int c;
+    do {
+        cout << "\n===== PHARMACY SERVICE COUNTER =====\n"
+             << "1. Queue\n2. Priority Queue\n3. Deque\n4. Searching\n"
+             << "5. Show banner again\n0. Exit\n";
+        c = readChoice();
+        if (c == 1) queueMenu();
+        else if (c == 2) priorityMenu();
+        else if (c == 3) dequeMenu();
+        else if (c == 4) searchMenu();
+        else if (c == 5) showBanner();
+        else if (c != 0) cout << "Invalid choice.\n";
+    } while (c != 0);
+    cout << "Goodbye!\n";
+    return 0;
+}
